@@ -5,6 +5,7 @@ import { checkEmailAddress } from '../auth/credentials';
 import { EmailService } from '../email/email.service';
 import { resultEmailRecipients, RecipientSide } from '../email/resultRecipients';
 import { resultReadyEmail } from '../email/templates';
+import { claimSimulation } from './claimSimulation';
 import { webBaseUrl } from '../email/webBaseUrl';
 import { PrismaService } from '../prisma/prisma.service';
 import { createAnthropicRecapGenerator } from '../recap/anthropicRecapGenerator';
@@ -508,17 +509,18 @@ export class MatchesService {
     });
 
     if (match.rosterA?.isLocked && match.rosterB?.isLocked) {
-      await this.runSimulation(match);
-      this.gateway.notifyMatchComplete(roomCode);
+      // Only the caller that wins the claim tells the room; the other would announce a result that isn't saved yet.
+      if (await this.runSimulation(match)) this.gateway.notifyMatchComplete(roomCode);
     } else {
       this.gateway.notifyOpponentLocked(roomCode);
     }
   }
 
-  private async runSimulation(match: MatchWithRosters): Promise<void> {
-    if (!match.rosterA || !match.rosterB) return;
+  /** Runs the sim once per match. Returns false if another caller already claimed it. */
+  private async runSimulation(match: MatchWithRosters): Promise<boolean> {
+    if (!match.rosterA || !match.rosterB) return false;
 
-    await this.prisma.match.update({ where: { id: match.id }, data: { status: 'simulating' } });
+    if (!(await claimSimulation(this.prisma, match.id))) return false;
 
     const [playersA, playersB] = await Promise.all([
       this.loadRosterPlayers(match.rosterA.slots as Record<string, string>),
@@ -558,6 +560,8 @@ export class MatchesService {
     } else {
       this.logger.log(`ANTHROPIC_API_KEY not set — skipping recap generation for match ${match.roomCode}.`);
     }
+
+    return true;
   }
 
   private async generateRecapForGameResult(gameResultId: string, match: MatchWithRosters): Promise<void> {
