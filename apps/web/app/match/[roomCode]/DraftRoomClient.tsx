@@ -10,9 +10,7 @@ import { NBA_POSITIONS } from '../../../lib/positions';
 import { DraftBoard } from '../../../components/DraftBoard';
 import { DraftTimer } from '../../../components/DraftTimer';
 import { GameCastPlayback } from '../../../components/GameCastPlayback';
-import { BoxScoreTable } from '../../../components/BoxScoreTable';
-import { HighlightsList } from '../../../components/HighlightsList';
-import { NewspaperRecap } from '../../../components/NewspaperRecap';
+import { MatchResultView } from '../../../components/MatchResultView';
 import { NotifyPrompt } from '../../../components/NotifyPrompt';
 
 const POLL_INTERVAL_MS = 4000;
@@ -198,32 +196,9 @@ export function DraftRoomClient({ roomCode, autoPlay = false }: { roomCode: stri
       );
     }
 
-    const gr = match.gameResult;
-
     return (
-      <main className="mx-auto max-w-3xl space-y-6 p-6">
-        <div className="text-center">
-          <p className="text-sm text-gray-500">FINAL{gr.overtimePeriods > 0 ? ` / ${gr.overtimePeriods > 1 ? `${gr.overtimePeriods}OT` : 'OT'}` : ''}</p>
-          <h1 className="text-3xl font-bold">
-            {match.sideA.teamName} {gr.scoreA} — {gr.scoreB} {match.sideB.teamName}
-          </h1>
-          <p className="mt-1 text-gray-500">🏆 {gr.mvp.playerName} — Game MVP</p>
-          <button type="button" onClick={() => setShowGameCast(true)} className="mt-2 text-xs text-orange-600 underline">
-            Replay highlight animation
-          </button>
-        </div>
-
-        <NewspaperRecap roomCode={roomCode} gameResult={gr} onRecapUpdated={(updated) => setMatch({ ...match, gameResult: updated })} />
-
-        <section>
-          <h2 className="mb-2 text-lg font-semibold">Top 5 Highlights</h2>
-          <HighlightsList highlights={gr.highlights} />
-        </section>
-
-        <section className="space-y-6">
-          <BoxScoreTable teamName={match.sideA.teamName ?? 'Team A'} lines={gr.boxScore.teamA} mvpPlayerId={gr.mvp.playerId} />
-          <BoxScoreTable teamName={match.sideB.teamName ?? 'Team B'} lines={gr.boxScore.teamB} mvpPlayerId={gr.mvp.playerId} />
-        </section>
+      <main className="mx-auto max-w-3xl p-6">
+        <MatchResultView match={match} onReplay={() => setShowGameCast(true)} onMatchUpdate={setMatch} />
       </main>
     );
   }

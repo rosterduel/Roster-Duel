@@ -35,6 +35,41 @@ export interface MatchHistory {
   friendRecord: { gamesPlayed: number; wins: number; losses: number };
 }
 
+export interface WinLoss {
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
+}
+
+/** GET /stats/me/summary — all-time record (friend + ranked) and account stats. */
+export interface AccountStats {
+  allTime: WinLoss & { winPct: number | null };
+  ranked: WinLoss;
+  friend: WinLoss;
+  selfGames: number;
+  currentStreak: { result: 'win' | 'loss'; count: number } | null;
+  longestWinStreak: number;
+  avgPointsFor: number | null;
+  avgPointsAgainst: number | null;
+  biggestWin: { roomCode: string; yourScore: number; opponentScore: number; opponentName: string; playedAt: string } | null;
+  rostersDrafted: number;
+  mostDraftedPlayers: { name: string; count: number }[];
+  favoriteTeam: { name: string; count: number } | null;
+  favoriteEra: { era: string; count: number } | null;
+}
+
+/** One player on a finished match's roster, with the team and era they were drafted from. */
+export interface FinalRosterPlayer {
+  position: NbaPosition;
+  id: string;
+  name: string;
+  teamName: string;
+  teamColorHex: string;
+  era: string;
+  stintStartYear: number;
+  stintEndYear: number;
+}
+
 export interface UserRecord {
   gamesPlayed: number;
   overallWins: number;
@@ -260,4 +295,6 @@ export interface MatchState {
   yourTeamRespinUsed: boolean | null;
   yourEraRespinUsed: boolean | null;
   gameResult: GameResult | null;
+  /** Both rosters with team and era, once the match is complete. */
+  finalRosters: { A: FinalRosterPlayer[]; B: FinalRosterPlayer[] } | null;
 }

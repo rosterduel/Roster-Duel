@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildLeaderboard, computeRecord, LeaderboardEntry, RecordEntry, UserRecord } from './recordStats';
 import { buildMatchHistory, HistorySourceMatch, MatchHistory } from './matchHistory';
+import { AccountStats, buildAccountStats, StatsPick, StatsSourceMatch } from './accountStats';
 
 const DEFAULT_LEADERBOARD_LIMIT = 20;
 // Spec 9a: minimum games to qualify for ranking, and how far back the
@@ -88,6 +89,54 @@ export class StatsService {
       });
     }
     return buildMatchHistory(userId, source);
+  }
+
+  /** All-time record and account stats across every finished match (friend and ranked). */
+  async getAccountStats(userId: string): Promise<AccountStats> {
+    const side = { select: { userId: true, slots: true, user: { select: { displayName: true } } } };
+    const matches = await this.prisma.match.findMany({
+      where: { status: 'complete', OR: [{ rosterA: { userId } }, { rosterB: { userId } }] },
+      select: {
+        roomCode: true,
+        matchType: true,
+        createdAt: true,
+        rosterA: side,
+        rosterB: side,
+        gameResults: { select: { scoreA: true, scoreB: true }, orderBy: { gameNumber: 'desc' }, take: 1 },
+      },
+    });
+
+    const slotIds = (slots: unknown) => Object.values((slots as Record<string, string> | null) ?? {}).filter(Boolean);
+    const stintIds = [...new Set(matches.flatMap((m) => [...slotIds(m.rosterA?.slots), ...slotIds(m.rosterB?.slots)]))];
+    const stints =
+      stintIds.length === 0
+        ? []
+        : await this.prisma.playerStint.findMany({
+            where: { id: { in: stintIds } },
+            select: { id: true, personKey: true, name: true, era: true, team: { select: { name: true } } },
+          });
+    const pickById = new Map<string, StatsPick>(stints.map((s) => [s.id, { personKey: s.personKey, name: s.name, teamName: s.team.name, era: s.era }]));
+    const picks = (slots: unknown) => slotIds(slots).flatMap((id) => pickById.get(id) ?? []);
+
+    const source: StatsSourceMatch[] = [];
+    for (const m of matches) {
+      const [result] = m.gameResults;
+      if (!result) continue;
+      source.push({
+        roomCode: m.roomCode,
+        matchType: m.matchType,
+        createdAt: m.createdAt,
+        sideAUserId: m.rosterA?.userId ?? null,
+        sideBUserId: m.rosterB?.userId ?? null,
+        sideAName: m.rosterA?.user.displayName ?? null,
+        sideBName: m.rosterB?.user.displayName ?? null,
+        scoreA: result.scoreA,
+        scoreB: result.scoreB,
+        sideAPicks: picks(m.rosterA?.slots),
+        sideBPicks: picks(m.rosterB?.slots),
+      });
+    }
+    return buildAccountStats(userId, source);
   }
 
   async getLeaderboard(limit = DEFAULT_LEADERBOARD_LIMIT): Promise<LeaderboardEntry[]> {

@@ -1,5 +1,6 @@
 import { getSessionToken } from './session';
 import {
+  AccountStats,
   AuthResult,
   CreateMatchRequest,
   CreateMatchResponse,
@@ -76,6 +77,8 @@ export const api = {
   getLeaderboard: (limit = 20) => request<LeaderboardEntry[]>(`/leaderboard?limit=${limit}`),
 
   getMyHistory: () => request<MatchHistory>('/stats/me/history'),
+
+  getMyStats: () => request<AccountStats>('/stats/me/summary'),
 
   signUp: (email: string, password: string) => request<AuthResult>('/auth/signup', { method: 'POST', body: JSON.stringify({ email, password }) }),
 

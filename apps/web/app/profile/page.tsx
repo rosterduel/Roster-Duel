@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '../../lib/api';
 import { clearSessionToken, setSessionToken } from '../../lib/session';
-import { MatchHistory, PublicUser, UserRecord } from '../../lib/types';
+import { eraLabel, formatStreak, formatWinPct } from '../../lib/accountStatsDisplay';
+import { AccountStats, MatchHistory, PublicUser, UserRecord } from '../../lib/types';
 
 export default function ProfilePage() {
   const [user, setUser] = useState<PublicUser | null>(null);
@@ -14,6 +15,7 @@ export default function ProfilePage() {
   const [success, setSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState<MatchHistory | null>(null);
+  const [stats, setStats] = useState<AccountStats | null>(null);
 
   function loadProfile() {
     api.getMe().then((u) => {
@@ -22,6 +24,7 @@ export default function ProfilePage() {
     });
     api.getMyRecord().then(setRecord);
     api.getMyHistory().then(setHistory);
+    api.getMyStats().then(setStats);
   }
 
   useEffect(loadProfile, []);
@@ -50,6 +53,10 @@ export default function ProfilePage() {
           Home
         </Link>
       </div>
+
+      <StatsSection stats={stats} />
+
+      <HistorySection history={history} />
 
       <AccountSection user={user} onChange={loadProfile} />
 
@@ -104,8 +111,6 @@ export default function ProfilePage() {
           </div>
         )}
       </section>
-
-      <HistorySection history={history} />
     </main>
   );
 }
@@ -307,11 +312,11 @@ function HistorySection({ history }: { history: MatchHistory | null }) {
   const friend = history?.friendRecord;
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-gray-600">Past matches</h2>
+      <h2 className="text-sm font-semibold text-gray-600">Past matchups</h2>
       {!history ? (
         <p className="mt-2 text-sm text-gray-400">Loading…</p>
       ) : history.matches.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-500">No finished matches yet. They&apos;ll show up here with their recaps.</p>
+        <p className="mt-2 text-sm text-gray-500">No finished matchups yet. They&apos;ll show up here with their recaps.</p>
       ) : (
         <>
           {friend && friend.gamesPlayed > 0 && (
@@ -325,7 +330,7 @@ function HistorySection({ history }: { history: MatchHistory | null }) {
           <ul className="mt-3 divide-y divide-gray-100">
             {history.matches.map((m) => (
               <li key={m.roomCode} className="py-2">
-                <Link href={`/match/${m.roomCode}`} className="block hover:bg-gray-50">
+                <Link href={`/match/${m.roomCode}/recap`} className="block hover:bg-gray-50">
                   <div className="flex items-center justify-between text-sm">
                     <span>
                       <span
@@ -346,6 +351,108 @@ function HistorySection({ history }: { history: MatchHistory | null }) {
             ))}
           </ul>
         </>
+      )}
+    </section>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded bg-gray-50 p-2">
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className="font-semibold">{value}</p>
+    </div>
+  );
+}
+
+function StatsSection({ stats }: { stats: AccountStats | null }) {
+  if (!stats) {
+    return (
+      <section className="rounded-lg border border-gray-200 bg-white p-4">
+        <h2 className="text-sm font-semibold text-gray-600">All-time record</h2>
+        <p className="mt-2 text-sm text-gray-400">Loading…</p>
+      </section>
+    );
+  }
+
+  const { allTime } = stats;
+  const winPct = formatWinPct(allTime.winPct);
+  const streak = formatStreak(stats.currentStreak);
+  const selfNote =
+    stats.selfGames > 0 ? (
+      <p className="mt-3 text-xs text-gray-400">
+        Plus {stats.selfGames === 1 ? '1 game' : `${stats.selfGames} games`} against yourself, which don&apos;t count toward your record.
+      </p>
+    ) : null;
+
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white p-4">
+      <h2 className="text-sm font-semibold text-gray-600">All-time record</h2>
+      {allTime.gamesPlayed === 0 ? (
+        <>
+          <p className="mt-2 text-sm text-gray-500">No finished matchups yet. Play a friend and your record starts here.</p>
+          {selfNote}
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-3xl font-bold">
+            {allTime.wins}-{allTime.losses}
+            {winPct && <span className="ml-2 text-base font-medium text-gray-500">{winPct}</span>}
+          </p>
+          <p className="text-xs text-gray-400">
+            Friend {stats.friend.wins}-{stats.friend.losses} · Ranked {stats.ranked.wins}-{stats.ranked.losses}
+          </p>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <Stat label="Matchups played" value={allTime.gamesPlayed} />
+            <Stat label="Current streak" value={streak ?? '—'} />
+            <Stat label="Best win streak" value={stats.longestWinStreak} />
+            <Stat
+              label="Avg score"
+              value={stats.avgPointsFor !== null && stats.avgPointsAgainst !== null ? `${stats.avgPointsFor}-${stats.avgPointsAgainst}` : '—'}
+            />
+          </div>
+
+          {stats.biggestWin && (
+            <p className="mt-3 text-sm">
+              Biggest win:{' '}
+              <Link href={`/match/${stats.biggestWin.roomCode}/recap`} className="text-orange-600 underline">
+                {stats.biggestWin.yourScore}-{stats.biggestWin.opponentScore} vs {stats.biggestWin.opponentName}
+              </Link>
+            </p>
+          )}
+          {selfNote}
+        </>
+      )}
+
+      {stats.rostersDrafted > 0 && (
+        <div className="mt-4 border-t border-gray-100 pt-3 text-sm">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">How you draft</h3>
+          {stats.mostDraftedPlayers.length > 0 && (
+            <p className="mt-2">
+              Most drafted:{' '}
+              {stats.mostDraftedPlayers.map((p, i) => (
+                <span key={p.name}>
+                  {i > 0 && ', '}
+                  <span className="font-medium">{p.name}</span> <span className="text-gray-400">×{p.count}</span>
+                </span>
+              ))}
+            </p>
+          )}
+          {stats.favoriteTeam && (
+            <p className="mt-1">
+              Favorite team: <span className="font-medium">{stats.favoriteTeam.name}</span>{' '}
+              <span className="text-gray-400">({stats.favoriteTeam.count} picks)</span>
+            </p>
+          )}
+          {stats.favoriteEra && (
+            <p className="mt-1">
+              Favorite era: <span className="font-medium">{eraLabel(stats.favoriteEra.era)}</span>{' '}
+              <span className="text-gray-400">({stats.favoriteEra.count} picks)</span>
+            </p>
+          )}
+          <p className="mt-1 text-xs text-gray-400">From {stats.rostersDrafted === 1 ? '1 roster' : `${stats.rostersDrafted} rosters`} you&apos;ve drafted.</p>
+        </div>
       )}
     </section>
   );

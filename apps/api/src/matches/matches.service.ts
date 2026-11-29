@@ -6,6 +6,7 @@ import { EmailService } from '../email/email.service';
 import { resultEmailRecipients, RecipientSide } from '../email/resultRecipients';
 import { resultReadyEmail } from '../email/templates';
 import { claimSimulation } from './claimSimulation';
+import { buildFinalRosters, FinalRosterStint } from './finalRosters';
 import { webBaseUrl } from '../email/webBaseUrl';
 import { PrismaService } from '../prisma/prisma.service';
 import { createAnthropicRecapGenerator } from '../recap/anthropicRecapGenerator';
@@ -287,7 +288,8 @@ export class MatchesService {
     const opponentRoster = yourSide === 'A' ? match.rosterB : yourSide === 'B' ? match.rosterA : null;
 
     const gameResult = match.status === 'complete' ? await this.prisma.gameResult.findFirst({ where: { matchId: match.id }, orderBy: { gameNumber: 'desc' } }) : null;
-    const playerJerseyColors = gameResult ? await this.buildPlayerJerseyColors(match) : null;
+    const finalStints = gameResult ? await this.loadFinalRosterStints(match) : null;
+    const playerJerseyColors = finalStints ? Object.fromEntries([...finalStints.values()].map((s) => [s.id, s.team.colorHex])) : null;
 
     const yourCurrentRound = yourRoster && !yourRoster.isLocked ? await this.buildCurrentRound(yourRoster, match) : null;
     const yourDraftedPlayers = yourRoster ? await this.buildDraftedPlayers(yourRoster.slots as Record<string, string>) : [];
@@ -311,6 +313,9 @@ export class MatchesService {
       yourTeamRespinUsed: yourRoster?.teamRespinUsed ?? null,
       yourEraRespinUsed: yourRoster?.eraRespinUsed ?? null,
       gameResult: gameResult ? toGameResultDto(gameResult, playerJerseyColors ?? {}) : null,
+      finalRosters: finalStints
+        ? buildFinalRosters(match.rosterA?.slots as Record<string, string> | null, match.rosterB?.slots as Record<string, string> | null, finalStints)
+        : null,
     };
   }
 
@@ -611,6 +616,20 @@ export class MatchesService {
     if (stintIds.length === 0) return {};
     const stints = await this.prisma.playerStint.findMany({ where: { id: { in: stintIds } }, select: { id: true, team: { select: { colorHex: true } } } });
     return Object.fromEntries(stints.map((s) => [s.id, s.team.colorHex]));
+  }
+
+  /** Every player on both rosters with team and era, for a finished match's recap (and its GameCast jersey colors). */
+  private async loadFinalRosterStints(match: MatchWithRosters): Promise<Map<string, FinalRosterStint>> {
+    const stintIds = [
+      ...Object.values((match.rosterA?.slots as Record<string, string>) ?? {}),
+      ...Object.values((match.rosterB?.slots as Record<string, string>) ?? {}),
+    ].filter(Boolean);
+    if (stintIds.length === 0) return new Map();
+    const stints = await this.prisma.playerStint.findMany({
+      where: { id: { in: stintIds } },
+      select: { id: true, name: true, era: true, stintStartYear: true, stintEndYear: true, team: { select: { name: true, colorHex: true } } },
+    });
+    return new Map(stints.map((s) => [s.id, s]));
   }
 
   /** Resolves a roster's filled slots to display names for the post-draft summary screen (spec 4c) — real data that survives a reload, unlike the frontend's session-only pick-name cache. */

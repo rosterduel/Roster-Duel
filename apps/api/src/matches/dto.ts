@@ -29,6 +29,23 @@ export interface DraftedPlayerDto {
   eligiblePositions: string[];
 }
 
+/** One player on a finished match's roster, with the team and era they were drafted from (recap roster view). */
+export interface FinalRosterPlayerDto {
+  position: string;
+  id: string;
+  name: string;
+  teamName: string;
+  teamColorHex: string;
+  era: string;
+  stintStartYear: number;
+  stintEndYear: number;
+}
+
+export interface FinalRostersDto {
+  A: FinalRosterPlayerDto[];
+  B: FinalRosterPlayerDto[];
+}
+
 export interface SideStatusDto {
   joined: boolean;
   isLocked: boolean;
@@ -124,6 +141,8 @@ export interface MatchStateDto {
   yourTeamRespinUsed: boolean | null;
   yourEraRespinUsed: boolean | null;
   gameResult: GameResultDto | null;
+  /** Both rosters with team and era, once the match is complete (null before, so the blind draft stays blind). */
+  finalRosters: FinalRostersDto | null;
 }
 
 /**
