@@ -109,6 +109,39 @@ files technically extend through 2026.
   data (a single literal "games played" column vs. inferring what counts
   as one qualifying "season").
 
+## NFL tackle estimate for seasons before 1994 (groundwork, Nov 2026)
+
+NFL itself isn't in the app yet (Phase 2). This is the estimate older
+defenders will use once NFL players are loaded.
+
+- **Why 1994.** Individual tackles were never an official NFL stat. Pro
+  Football Reference has complete gamebook-sourced solo/assisted/combined
+  tackles from 1994 on; before that, team-kept counts were inconsistent
+  (PFR: "for amusement only"). Any season before 1994 gets an estimate,
+  tagged `pre_tracking_era` like the NBA's pre-1974 steals/blocks.
+- **How.** `apps/api/src/ratings/estimatePreTrackingTackles.ts` (tested).
+  Per position group (DE, DT, ILB, OLB, LB, CB, S, DB), tackles per game =
+  the group's real average, nudged by interceptions and sacks per game
+  (sacks count as average when missing, i.e. before 1982), clamped between
+  30% of the average and average + 2 standard deviations. The weights are
+  fitted from real 1994+ seasons by `scripts/buildNflTackleModel.ts`
+  (`npm run build:nfl-tackles -- --nflverse <file>`), written to
+  `prisma/seedData/nflTackleModel.json`, never hand-typed.
+- **Accuracy, measured.** Fit on 1999-2015 and scored on 2016+, the
+  estimate misses real tackles by 0.93 per game on average, vs 0.99 for
+  "everyone gets their position average." Interceptions and sacks say
+  little about who makes tackles; position and playing time do. So old
+  defenders land near their position's average, and genuine tackle
+  machines of the 1960s-80s are flattened. Same trade as the NBA estimate.
+- **Interim source.** The current fit uses nflverse 1999+ weekly defensive
+  stats (play-by-play tackles, which run lower than NFL.com gamebook
+  totals). nflverse states no data license of its own, so it sits in the
+  same "review before monetizing" bucket as the pre-2010 NBA data. Once
+  the older-player source (NFL.com-derived Kaggle file, license unknown) is
+  in, refit on that file's own 1994+ seasons so estimates match the scale
+  of the real numbers next to them, and keep the two sources separate like
+  the NBA split.
+
 ## Sprite personalization: team color, not skin tone
 
 The GameCast sprite (spec 4a) originally personalized each player with a

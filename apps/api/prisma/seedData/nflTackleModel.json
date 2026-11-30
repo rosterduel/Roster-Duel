@@ -1,0 +1,80 @@
+{
+  "source": "nflverse player_stats_def (play-by-play tackles), interim",
+  "firstSeason": 1999,
+  "lastSeason": 2024,
+  "minGames": 8,
+  "groups": {
+    "OLB": {
+      "baseTacklesPerGame": 3.5113,
+      "sackWeight": -0.8383,
+      "intWeight": 10.9786,
+      "meanSacksPerGame": 0.2672,
+      "meanIntPerGame": 0.0319,
+      "sdTacklesPerGame": 1.7166,
+      "n": 1659
+    },
+    "CB": {
+      "baseTacklesPerGame": 3.3829,
+      "sackWeight": 1.8346,
+      "intWeight": 0.8808,
+      "meanSacksPerGame": 0.0214,
+      "meanIntPerGame": 0.1275,
+      "sdTacklesPerGame": 0.9245,
+      "n": 2003
+    },
+    "DT": {
+      "baseTacklesPerGame": 2.1598,
+      "sackWeight": 1.4707,
+      "intWeight": 0.1883,
+      "meanSacksPerGame": 0.1682,
+      "meanIntPerGame": 0.0052,
+      "sdTacklesPerGame": 0.7248,
+      "n": 2510
+    },
+    "DE": {
+      "baseTacklesPerGame": 2.2231,
+      "sackWeight": 1.4053,
+      "intWeight": 2.6009,
+      "meanSacksPerGame": 0.3265,
+      "meanIntPerGame": 0.0079,
+      "sdTacklesPerGame": 0.7787,
+      "n": 2502
+    },
+    "S": {
+      "baseTacklesPerGame": 4.1969,
+      "sackWeight": 3.8568,
+      "intWeight": 0.8654,
+      "meanSacksPerGame": 0.043,
+      "meanIntPerGame": 0.1219,
+      "sdTacklesPerGame": 1.3151,
+      "n": 1995
+    },
+    "DB": {
+      "baseTacklesPerGame": 3.197,
+      "sackWeight": 2.3118,
+      "intWeight": 2.0108,
+      "meanSacksPerGame": 0.0332,
+      "meanIntPerGame": 0.1206,
+      "sdTacklesPerGame": 1.173,
+      "n": 1226
+    },
+    "ILB": {
+      "baseTacklesPerGame": 5.4797,
+      "sackWeight": 4.087,
+      "intWeight": 6.7881,
+      "meanSacksPerGame": 0.106,
+      "meanIntPerGame": 0.0509,
+      "sdTacklesPerGame": 1.8825,
+      "n": 1286
+    },
+    "LB": {
+      "baseTacklesPerGame": 3.6367,
+      "sackWeight": 0.2293,
+      "intWeight": 9.0929,
+      "meanSacksPerGame": 0.1328,
+      "meanIntPerGame": 0.0348,
+      "sdTacklesPerGame": 1.6245,
+      "n": 743
+    }
+  }
+}

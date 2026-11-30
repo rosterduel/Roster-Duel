@@ -16,6 +16,7 @@
     "try:recap": "ts-node scripts/tryRecap.ts",
     "check:stats": "ts-node scripts/checkStatPlausibility.ts",
     "check:positions": "ts-node scripts/checkPositionCoverage.ts",
+    "build:nfl-tackles": "ts-node --transpile-only scripts/buildNflTackleModel.ts",
     "test": "jest"
   },
   "prisma": {
